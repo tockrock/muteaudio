@@ -9,5 +9,9 @@ let package = Package(
             name: "MuteAudioCore",
             linkerSettings: [.linkedFramework("CoreAudio")]
         ),
+        .testTarget(
+            name: "MuteAudioCoreTests",
+            dependencies: ["MuteAudioCore"]
+        ),
     ]
 )
