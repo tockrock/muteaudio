@@ -12,7 +12,7 @@ Read these first:
 
 ## Current state
 
-Docs only. No code, no `Package.swift` yet. Nothing has been built or tested. All claims marked **(to verify)** in the design doc are unverified assumptions.
+Steps 1 to 4 below are done: the package builds and the unit tests pass. `--list` and `--status` have been run on one Mac, but mute has not been tested on hardware yet (step 5). All claims marked **(to verify)** in the design doc are unverified assumptions.
 
 ## Ground rules
 

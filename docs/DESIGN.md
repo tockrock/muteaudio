@@ -21,13 +21,17 @@ Non-goals (v0.1)
 muteaudio [action] [target] [conditions] [options]
 ```
 
-Actions: `--mute` (default), `--unmute`, `--status`, `--list`. `--mute` with `--unmute` is a usage error.
+Actions: `--mute` (default), `--unmute`, `--status`, `--list`. Any two actions together is a usage error.
 
-Targets: none (default output device), `--builtin`, `--device <name|uid>`.
+Targets: none (default output device), `--builtin`, `--device <name|uid>`. `--builtin` with `--device` is a usage error. `--list` takes no target.
 
-Conditions (imply `--builtin`): `--if-speaker`, `--if-headphones`. Both together is a usage error.
+`--device` matches an exact UID first, then a name (case-insensitive). A name shared by several devices is a usage error (exit 2) that lists their UIDs. No match is exit 3. No built-in output device (or no default output) is also exit 3.
 
-Options: `--strict`, `--json`, `--verbose`, `--version`, `--help`. Use plain `--` flags.
+Conditions (imply `--builtin`): `--if-speaker`, `--if-headphones`. Both together is a usage error. Conditions apply only to `--mute`/`--unmute`, so with `--status`, `--list` or `--device` they are a usage error. A device with no readable data source never meets a condition.
+
+Options: `--strict`, `--json`, `--verbose`, `--version`, `--help`. Use plain `--` flags. `--strict` without a condition is allowed and has no effect.
+
+Parse errors from swift-argument-parser (unknown flag, missing value) also exit 2, not the library's default 64.
 
 ### Exit codes
 
@@ -54,7 +58,9 @@ source:    speaker
 muted:     true
 ```
 
-`--status --json` prints one object with the same fields. `--list` prints one line per output device and marks the default with `*`. Exact example values above are illustrative.
+`--status --json` prints one object with the same fields (`device`, `uid`, `transport`, `source`, `muted`). An unknown `source` or `muted` is `-` / `unknown` in text and `null` in JSON. `--list` prints one line per output device and marks the default with `*`. `--list --json` prints an array of the status objects, each with `isDefault` added. Exact example values above are illustrative.
+
+`--mute`/`--unmute` print nothing on success. With `--json` they print `{"action", "performed", "device"}`, where `performed` is false when a condition was not met and `device` is the status object read after the change. `--verbose` messages go to stderr.
 
 ## 3. How it works (CoreAudio)
 
@@ -64,14 +70,15 @@ The tool never changes the default output device.
 2. Keep output devices: output-scope `kAudioDevicePropertyStreams` count above 0.
 3. Built-in device: `kAudioDevicePropertyTransportType == kAudioDeviceTransportTypeBuiltIn` plus output streams (the built-in mic has the same transport type but no output streams). Never match by name: names vary between Macs and change when headphones are plugged in.
 4. Active source (speaker vs headphones): `kAudioDevicePropertyDataSource`, output scope. `'ispk'` internal speaker, `'hdpn'` headphones. `kAudioDevicePropertyDataSources` lists the options and `kAudioDevicePropertyDataSourceNameForIDCFString` gives readable names.
-5. Set mute: `kAudioDevicePropertyMute`, output scope, main element (0). Check `AudioObjectIsPropertySettable` first. If the main element is not settable, try channels 1 and 2 individually. If neither works, exit 4.
+5. Set mute: `kAudioDevicePropertyMute`, output scope, main element (0). Check `AudioObjectIsPropertySettable` first. If the main element is not settable, set every output channel (1 to n, count from `kAudioDevicePropertyStreamConfiguration`), but only if all of them are settable. A partial mute counts as unsupported: exit 4, nothing changed. Reading mute uses the same order: main element, else muted only if every channel with a mute is muted.
 6. Default output device: `kAudioHardwarePropertyDefaultOutputDevice`.
 
 Transport type labels for `--list` / `--status`: builtin, bluetooth (classic and LE), usb, hdmi, displayport, thunderbolt, airplay, virtual, aggregate, other.
 
 ## 4. Architecture
 
-- `Package.swift`, swift-tools-version 5.9 or later, platform macOS 13 (to verify minimum).
+- `Package.swift`, swift-tools-version 6.4 (the latest release, checked 2026-12-21), Swift 6 language mode, platform macOS 13 (to verify minimum).
+- Version string: `MuteAudioVersion.current` in `MuteAudioCore`.
 - Target `MuteAudioCore` (library): CoreAudio wrappers behind a protocol (`AudioDeviceProviding`) so logic can be tested with a fake.
 - Target `muteaudio` (executable): argument parsing with swift-argument-parser, calls into the core.
 - Target `MuteAudioCoreTests`: logic tests (flag validation, condition evaluation, exit-code mapping) with a fake device layer. Real-hardware checks are manual (section 6).
@@ -120,3 +127,10 @@ Run each with `--verbose` once implemented, and record the outcome in `docs/FIND
 | Mute implementation | CoreAudio directly, not `osascript` | `osascript` mutes only the default output device. |
 | Scope | output only for v0.1 | Keep the first release simple. |
 | Distribution | own Homebrew tap first | homebrew-core generally expects notability. |
+| Swift tools version | 6.4 | Latest Swift release as of 2026-12-21 (6.4.4). Swift 6 concurrency checking. |
+| Conflicting flags | usage error (exit 2) | Status/list with mute/unmute, list with a target, conditions with status/list/`--device`. Default chosen 2026-12-21, owner to confirm. |
+| Ambiguous `--device` name | usage error (exit 2), lists UIDs | The user must say which one. Default chosen 2026-12-21, owner to confirm. |
+| Partial channel mute | exit 4, nothing changed | Half-muted output is surprising. Default chosen 2026-12-21, owner to confirm. |
+| No built-in output | exit 3 | Same as any missing target. |
+| `--list --json` | array of status objects plus `isDefault` | Reuses the status shape. Default chosen 2026-12-21, owner to confirm. |
+| `--mute`/`--unmute` output | silent, `--json` prints a result object | Quiet for Shortcuts; scripts can still read the outcome. |
