@@ -70,3 +70,30 @@ Exit codes match the spec. But because of the device split, `--if-speaker` can n
 - Sleep (about 30 s): the speaker stayed muted.
 - Reboot: the speaker stayed muted.
 - Headphone unplug and replug: the headphone device kept its mute state.
+
+### Follow-up checks (same day, same Mac)
+
+Run after the device split was found, to see what a fix would need.
+
+Speaker targeted while headphones are plugged in:
+- Speaker unmuted, then headphones plugged in: the headphone device became default, and the speaker stayed unmuted.
+- `--mute --device BuiltInSpeakerDevice` with headphones plugged in: exit 0, `main true, channels [false, false]`. The headphones kept playing, unaffected. The speaker device still reports source `speaker` while it is not the default.
+- Headphones unplugged: the speaker was muted and silent. `--unmute --device BuiltInSpeakerDevice` brought the sound back.
+
+Speaker as output while headphones are plugged in:
+- System Settings > Sound > Output lists both the headphones (type "headphone port") and the speaker (type "built-in") while headphones are plugged in.
+- Selecting the speaker moves audio to it, and it stays there. `--list` then marks the speaker as default, but `--builtin` still resolves to the headphone device, which is listed first. So `--mute --builtin` would leave the audible speaker playing, and `--if-speaker` would report "not met".
+- The headphone device came first in `--list` in all four plug-ins observed, whichever device was the default.
+
+Sound effects device:
+- Sound settings has a separate sound effects output device (the default system output device in CoreAudio). Its menu offers "selected sound output device" (follow the main output) plus each device.
+- Here it was pinned to the headphones. When the main output moved to the speaker, alerts stayed on the headphones. It is unknown whether macOS pinned it when the headphones were plugged in or it was set earlier.
+- muteaudio does not read this device. Muting the main output device does not silence alerts if they go to another device.
+
+Mute set from the system UI:
+- With the headphones default, F10 muted only the headphone device. The speaker's mute did not change. F10 unmute also persisted across unplug and replug.
+
+Bluetooth (AirPods):
+- `--mute --device <uid>` on the AirPods: exit 0, `main true, channels [false, false]`, audibly silent. `--unmute` brought the sound back. They report no data source (`source -`).
+- While the AirPods are default and muted, the menu bar shows only the AirPods icon, not a muted state. Unlike the built-in devices, the mute is not visible anywhere in the menu bar.
+- Speaker muted and AirPods muted, AirPods put in the case for about 10 s and reconnected: both stayed muted, and the AirPods were silent after reconnecting. The speaker's mute also survived the AirPods connecting.
