@@ -4,28 +4,10 @@ public enum Action: Equatable, Sendable {
 
 public enum Target: Equatable, Sendable {
     case defaultOutput
+    /// The built-in speaker.
     case builtin
     /// A device by UID or name.
     case device(String)
-}
-
-public enum Condition: Equatable, Sendable {
-    case speaker, headphones
-
-    public var flag: String {
-        switch self {
-        case .speaker: "--if-speaker"
-        case .headphones: "--if-headphones"
-        }
-    }
-
-    /// An unknown source (nil) never meets a condition.
-    public func isMet(by source: DataSource?) -> Bool {
-        switch self {
-        case .speaker: source == .speaker
-        case .headphones: source == .headphones
-        }
-    }
 }
 
 /// The flags as given on the command line, before validation.
@@ -36,9 +18,6 @@ public struct Flags: Sendable {
     public var list = false
     public var builtin = false
     public var device: String?
-    public var ifSpeaker = false
-    public var ifHeadphones = false
-    public var strict = false
     public var json = false
     public var verbose = false
 
@@ -49,23 +28,17 @@ public struct Flags: Sendable {
 public struct Invocation: Equatable, Sendable {
     public var action: Action
     public var target: Target
-    public var condition: Condition?
-    public var strict: Bool
     public var json: Bool
     public var verbose: Bool
 
     public init(
         action: Action = .mute,
         target: Target = .defaultOutput,
-        condition: Condition? = nil,
-        strict: Bool = false,
         json: Bool = false,
         verbose: Bool = false
     ) {
         self.action = action
         self.target = target
-        self.condition = condition
-        self.strict = strict
         self.json = json
         self.verbose = verbose
     }
@@ -84,11 +57,6 @@ public struct Invocation: Equatable, Sendable {
         }
         let action = chosen.first?.2 ?? .mute
 
-        if flags.ifSpeaker && flags.ifHeadphones {
-            throw MuteAudioError.usage("--if-speaker and --if-headphones cannot be used together")
-        }
-        let condition: Condition? = flags.ifSpeaker ? .speaker : flags.ifHeadphones ? .headphones : nil
-
         if let device = flags.device, device.isEmpty {
             throw MuteAudioError.usage("--device needs a device name or UID")
         }
@@ -98,17 +66,9 @@ public struct Invocation: Equatable, Sendable {
         if action == .list && (flags.builtin || flags.device != nil) {
             throw MuteAudioError.usage("--list does not take a target")
         }
-        if let condition {
-            if action == .status || action == .list {
-                throw MuteAudioError.usage("\(condition.flag) only applies to --mute and --unmute")
-            }
-            if flags.device != nil {
-                throw MuteAudioError.usage("\(condition.flag) applies to the built-in device and cannot be used with --device")
-            }
-        }
 
         let target: Target
-        if flags.builtin || condition != nil {
+        if flags.builtin {
             target = .builtin
         } else if let device = flags.device {
             target = .device(device)
@@ -116,13 +76,6 @@ public struct Invocation: Equatable, Sendable {
             target = .defaultOutput
         }
 
-        self.init(
-            action: action,
-            target: target,
-            condition: condition,
-            strict: flags.strict,
-            json: flags.json,
-            verbose: flags.verbose
-        )
+        self.init(action: action, target: target, json: flags.json, verbose: flags.verbose)
     }
 }

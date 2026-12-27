@@ -36,9 +36,9 @@ import Testing
     }
 
     @Test func actionJSON() throws {
-        let object = try jsonObject(Formatting.actionJSON(.unmute, performed: false, device: Fixtures.builtin)) as? [String: Any]
+        let object = try jsonObject(Formatting.actionJSON(.unmute, device: Fixtures.builtin)) as? [String: Any]
         #expect(object?["action"] as? String == "unmute")
-        #expect(object?["performed"] as? Bool == false)
+        #expect(object?["performed"] == nil)
         #expect((object?["device"] as? [String: Any])?["uid"] as? String == "BuiltInOutput")
     }
 

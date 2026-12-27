@@ -26,21 +26,12 @@ public struct Runner {
             return invocation.json ? Formatting.statusJSON(device) : Formatting.statusText(device)
         }
 
-        if let condition = invocation.condition, !condition.isMet(by: device.source) {
-            let message = "condition not met: \(condition.flag), but the active source is \(device.source?.label ?? "unknown")"
-            if invocation.strict {
-                throw MuteAudioError.conditionNotMet(message)
-            }
-            log("\(message); nothing changed")
-            return invocation.json ? Formatting.actionJSON(invocation.action, performed: false, device: device) : nil
-        }
-
         let muted = invocation.action == .mute
         try provider.setMute(muted, on: device)
         log("\(muted ? "muted" : "unmuted") \(device.name)")
 
         guard invocation.json else { return nil }
         let updated = try provider.outputDevices().first { $0.id == device.id } ?? device
-        return Formatting.actionJSON(invocation.action, performed: true, device: updated)
+        return Formatting.actionJSON(invocation.action, device: updated)
     }
 }

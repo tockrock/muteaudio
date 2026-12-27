@@ -34,11 +34,10 @@ public enum Formatting {
         })
     }
 
-    /// The result of `--mute`/`--unmute` with `--json`. `performed` is false when a condition was not met.
-    public static func actionJSON(_ action: Action, performed: Bool, device: AudioDevice) -> String {
+    /// The result of `--mute`/`--unmute` with `--json`: the action and the device state read after it.
+    public static func actionJSON(_ action: Action, device: AudioDevice) -> String {
         json([
             "action": action == .mute ? "mute" : "unmute",
-            "performed": performed,
             "device": statusObject(device),
         ] as [String: Any])
     }

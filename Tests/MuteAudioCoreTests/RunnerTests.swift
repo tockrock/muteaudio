@@ -17,36 +17,11 @@ import Testing
         #expect(fake.devices.first { $0.isDefault } == Fixtures.bluetooth)
     }
 
-    @Test func actsWhenConditionIsMet() throws {
-        let fake = FakeDeviceProvider(devices: Fixtures.earbudsDefault)
-        _ = try Runner(provider: fake).run(Invocation(action: .unmute, target: .builtin, condition: .speaker))
-        #expect(fake.setMuteCalls.map(\.muted) == [false])
-    }
-
-    @Test func unmetConditionDoesNothingAndSucceeds() throws {
-        let fake = FakeDeviceProvider(devices: Fixtures.earbudsDefault)
-        var messages: [String] = []
-        let output = try Runner(provider: fake, log: { messages.append($0) })
-            .run(Invocation(target: .builtin, condition: .headphones))
-        #expect(output == nil)
-        #expect(fake.setMuteCalls.isEmpty)
-        #expect(messages.contains { $0.contains("condition not met") })
-    }
-
-    @Test func unmetConditionWithStrictExitsFive() {
-        let fake = FakeDeviceProvider(devices: Fixtures.earbudsDefault)
-        #expect {
-            try Runner(provider: fake).run(Invocation(target: .builtin, condition: .headphones, strict: true))
-        } throws: { ($0 as? MuteAudioError)?.exitCode == 5 }
-        #expect(fake.setMuteCalls.isEmpty)
-    }
-
-    @Test func unknownSourceDoesNotMeetCondition() throws {
-        var builtin = Fixtures.builtin
-        builtin.source = nil
-        let fake = FakeDeviceProvider(devices: [builtin])
-        _ = try Runner(provider: fake).run(Invocation(target: .builtin, condition: .speaker))
-        #expect(fake.setMuteCalls.isEmpty)
+    @Test func mutesSpeakerWhileHeadphonesArePluggedIn() throws {
+        let fake = FakeDeviceProvider(devices: Fixtures.headphonesPluggedIn)
+        _ = try Runner(provider: fake).run(Invocation(target: .builtin))
+        #expect(fake.setMuteCalls.map(\.id) == [Fixtures.builtin.id])
+        #expect(fake.devices.first { $0.id == Fixtures.headphoneJack.id }?.muted == false)
     }
 
     @Test func unsupportedMuteExitsFour() {
@@ -73,7 +48,7 @@ import Testing
     @Test func jsonActionReportsNewState() throws {
         let fake = FakeDeviceProvider(devices: Fixtures.earbudsDefault)
         let output = try #require(try Runner(provider: fake).run(Invocation(target: .builtin, json: true)))
-        #expect(output.contains("\"performed\" : true"))
+        #expect(!output.contains("performed"))
         #expect(output.contains("\"muted\" : true"))
     }
 }

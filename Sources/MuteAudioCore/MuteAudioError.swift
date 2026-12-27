@@ -6,8 +6,6 @@ public enum MuteAudioError: Error, Equatable {
     case noMatchingDevice(String)
     /// Exit 4.
     case muteNotSupported(String)
-    /// Exit 5. Only thrown with `--strict`.
-    case conditionNotMet(String)
     /// Exit 1. A CoreAudio call failed with the given status.
     case coreAudio(String, Int32)
 
@@ -17,14 +15,12 @@ public enum MuteAudioError: Error, Equatable {
         case .usage: 2
         case .noMatchingDevice: 3
         case .muteNotSupported: 4
-        case .conditionNotMet: 5
         }
     }
 
     public var message: String {
         switch self {
-        case .usage(let text), .noMatchingDevice(let text),
-             .muteNotSupported(let text), .conditionNotMet(let text):
+        case .usage(let text), .noMatchingDevice(let text), .muteNotSupported(let text):
             text
         case .coreAudio(let text, let status):
             "\(text) (OSStatus \(status))"

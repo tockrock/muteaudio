@@ -27,12 +27,6 @@ import Testing
         #expect(try invocation { $0.list = true; $0.json = true } == Invocation(action: .list, json: true))
     }
 
-    @Test func conditionImpliesBuiltin() throws {
-        let result = try invocation { $0.unmute = true; $0.ifSpeaker = true; $0.strict = true }
-        #expect(result == Invocation(action: .unmute, target: .builtin, condition: .speaker, strict: true))
-        #expect(try invocation { $0.ifHeadphones = true }.condition == .headphones)
-    }
-
     @Test func rejectsConflictingActions() {
         expectUsageError { $0.mute = true; $0.unmute = true }
         expectUsageError { $0.status = true; $0.mute = true }
@@ -45,20 +39,5 @@ import Testing
         expectUsageError { $0.list = true; $0.builtin = true }
         expectUsageError { $0.list = true; $0.device = "x" }
         expectUsageError { $0.device = "" }
-    }
-
-    @Test func rejectsMisusedConditions() {
-        expectUsageError { $0.ifSpeaker = true; $0.ifHeadphones = true }
-        expectUsageError { $0.ifSpeaker = true; $0.device = "x" }
-        expectUsageError { $0.ifSpeaker = true; $0.status = true }
-        expectUsageError { $0.ifHeadphones = true; $0.list = true }
-    }
-
-    @Test func conditionEvaluation() {
-        #expect(Condition.speaker.isMet(by: .speaker))
-        #expect(!Condition.speaker.isMet(by: .headphones))
-        #expect(Condition.headphones.isMet(by: .headphones))
-        #expect(!Condition.speaker.isMet(by: nil))
-        #expect(!Condition.headphones.isMet(by: .other("line")))
     }
 }

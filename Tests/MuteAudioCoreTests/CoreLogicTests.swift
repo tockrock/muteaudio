@@ -16,7 +16,6 @@ import Testing
         #expect(MuteAudioError.usage("x").exitCode == 2)
         #expect(MuteAudioError.noMatchingDevice("x").exitCode == 3)
         #expect(MuteAudioError.muteNotSupported("x").exitCode == 4)
-        #expect(MuteAudioError.conditionNotMet("x").exitCode == 5)
         #expect(MuteAudioError.coreAudio("read failed", -50).message == "read failed (OSStatus -50)")
     }
 
