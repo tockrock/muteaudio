@@ -12,7 +12,7 @@ Read these first:
 
 ## Current state
 
-Steps 1 to 4 below are done: the package builds and the unit tests pass. `--list` and `--status` have been run on one Mac, but mute has not been tested on hardware yet (step 5). All claims marked **(to verify)** in the design doc are unverified assumptions.
+Steps 1 to 5 below are done, with step 5 run on one Mac (M1, macOS 27.3.1) and recorded in `docs/FINDINGS.md`. AirPlay (open questions 3 and 4), Intel and the minimum macOS version are still untested. Main finding: on that Mac the headphone jack is a separate `builtin` device, so `--builtin` picks the headphone device when headphones are plugged in. The spec change for this is pending the owner's decision; don't start steps 6 and 7 until it's settled. Claims still marked **(to verify)** in the design doc are unverified assumptions.
 
 ## Ground rules
 

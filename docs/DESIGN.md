@@ -86,15 +86,17 @@ Transport type labels for `--list` / `--status`: builtin, bluetooth (classic and
 
 ## 5. Open questions (to verify)
 
-| # | Question | Why it matters |
-|---|---|---|
-| 1 | Does the built-in output keep a separate mute state per data source (speaker vs headphones)? | Decides whether `--if-speaker` can mute the speaker while headphones are plugged in, or can only act when speaker is active. |
-| 2 | Is main-element mute settable on the built-in output on Apple Silicon and Intel? Or only per channel? | Determines the fallback path. |
-| 3 | Do AirPlay devices appear in the CoreAudio device list while idle? | Affects `--list` and `--device` for AirPlay. |
-| 4 | Do AirPlay devices, HomePods, HDMI and USB devices expose a settable mute? | Determines how often exit code 4 occurs. |
-| 5 | Does muting the built-in device while AirPods are default have any audible or UI side effect (menu bar volume, HUD)? | User experience. |
-| 6 | Does mute persist across sleep, reboot and device reconnect? | Decides if documentation needs a note. |
-| 7 | Minimum macOS version that supports every property used. | Package platform setting. |
+Findings so far are from one Mac (MacBookAir10,1, M1, macOS 27.3.1); details in `docs/FINDINGS.md`.
+
+| # | Question | Why it matters | Finding |
+|---|---|---|---|
+| 1 | Does the built-in output keep a separate mute state per data source (speaker vs headphones)? | Decides whether `--if-speaker` can mute the speaker while headphones are plugged in, or can only act when speaker is active. | **Answered (M1, macOS 27.3.1):** yes, but not as data sources. The headphone jack is a separate `builtin` device (`BuiltInHeadphoneOutputDevice`) that exists only while headphones are plugged in. Speaker and headphones each keep their own mute. `--builtin` currently picks the headphone device when it is present (spec change pending). Intel not checked. |
+| 2 | Is main-element mute settable on the built-in output on Apple Silicon and Intel? Or only per channel? | Determines the fallback path. | **Answered for Apple Silicon (M1):** main element settable, channels not settable, on both the speaker and the headphone device. Intel not checked. |
+| 3 | Do AirPlay devices appear in the CoreAudio device list while idle? | Affects `--list` and `--device` for AirPlay. | Open: no AirPlay device was available. |
+| 4 | Do AirPlay devices, HomePods, HDMI and USB devices expose a settable mute? | Determines how often exit code 4 occurs. | Open: not tested. |
+| 5 | Does muting the built-in device while AirPods are default have any audible or UI side effect (menu bar volume, HUD)? | User experience. | **Answered:** no audible or visible effect while the AirPods are default. The menu bar icon shows the mute state of the default device only, and no volume overlay appears in either case. |
+| 6 | Does mute persist across sleep, reboot and device reconnect? | Decides if documentation needs a note. | **Answered:** the speaker mute persisted across sleep and reboot, and the headphone mute persisted across unplug and replug. AirPods reconnect not tested. |
+| 7 | Minimum macOS version that supports every property used. | Package platform setting. | Open: only macOS 27.3.1 tested. |
 
 ## 6. Verification plan (manual, on hardware)
 
