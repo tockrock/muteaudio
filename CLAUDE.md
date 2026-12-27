@@ -12,7 +12,7 @@ Read these first:
 
 ## Current state
 
-Steps 1 to 5 below are done, with step 5 run on one Mac (M1, macOS 27.3.1) and recorded in `docs/FINDINGS.md`. AirPlay (open questions 3 and 4), Intel and the minimum macOS version are still untested. Main finding: on that Mac the headphone jack is a separate `builtin` device. The owner decided (2026-12-27) that `--builtin` targets the speaker by data source and that `--if-speaker`/`--if-headphones`/`--strict` and exit 5 are removed. Both are implemented but not yet re-run on hardware; re-run DESIGN.md section 6 check 3 before steps 6 and 7. Claims still marked **(to verify)** in the design doc are unverified assumptions.
+Steps 1 to 5 below are done, with step 5 run on one Mac (M1, macOS 27.3.1) and recorded in `docs/FINDINGS.md`. AirPlay (open questions 3 and 4), Intel and the minimum macOS version are still untested. Main finding: on that Mac the headphone jack is a separate `builtin` device. The owner decided (2026-12-27) that `--builtin` targets the speaker by data source and that `--if-speaker`/`--if-headphones`/`--strict` and exit 5 are removed. Both are implemented, and DESIGN.md section 6 check 3 was re-run on hardware and passes (`docs/FINDINGS.md` run 2). Steps 6 and 7 can start. Claims still marked **(to verify)** in the design doc are unverified assumptions.
 
 ## Ground rules
 

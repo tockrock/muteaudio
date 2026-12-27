@@ -98,3 +98,37 @@ Bluetooth (AirPods):
 - `--mute --device <uid>` on the AirPods: exit 0, `main true, channels [false, false]`, audibly silent. `--unmute` brought the sound back. They report no data source (`source -`).
 - While the AirPods are default and muted, the menu bar shows only the AirPods icon, not a muted state. Unlike the built-in devices, the mute is not visible anywhere in the menu bar.
 - Speaker muted and AirPods muted, AirPods put in the case for about 10 s and reconnected: both stayed muted, and the AirPods were silent after reconnecting. The speaker's mute also survived the AirPods connecting.
+
+## Run 2: 2026-12-27, re-run of check 3
+
+- Same Mac, macOS and devices as run 1 (wired headphones in the jack; AirPods not connected).
+- muteaudio `0.1.0-dev`, release build of `implement-v0.1` at `d27f223`: `--builtin` picks the built-in device whose data source is the speaker, and `--if-speaker`, `--if-headphones` and `--strict` are removed.
+- Removed flags: `--mute --if-speaker`, `--mute --if-headphones` and `--mute --strict` each exit 2 (usage error).
+
+### A. Headphones as output
+
+Speaker muted beforehand, headphones plugged in and playing. `--list` showed the headphone device first and as default, the speaker second.
+
+| Command | Target (`--verbose`) | Result | Exit |
+|---|---|---|---|
+| `--status --builtin` | speaker (`source speaker`) | speaker `muted: true` | 0 |
+| `--unmute --builtin` | speaker | speaker `muted: false`, headphones unchanged and still playing | 0 |
+| `--mute --builtin` | speaker | speaker `muted: true`, headphones unchanged and still playing | 0 |
+
+The default output stayed on the headphones throughout.
+
+### B. Speaker selected as output, headphones still plugged in
+
+The speaker was selected in System Settings > Sound > Output and stayed the default. It was silent at first, confirming the mute set in part A.
+
+| Command | Target (`--verbose`) | Result | Exit |
+|---|---|---|---|
+| `--status --builtin` | speaker | speaker `muted: true` | 0 |
+| `--unmute --builtin` | speaker | speaker `muted: false`, audible | 0 |
+| `--mute --builtin` | speaker | speaker `muted: true`, silent right away | 0 |
+
+The default output stayed on the speaker, and the headphone device stayed `muted: false` throughout.
+
+### Result
+
+Check 3 passes: with headphones plugged in, `--builtin` reports, mutes and unmutes the speaker, whether the headphones or the speaker is the selected output. List order and the default device no longer affect the target. The fallback (no built-in device reporting the speaker source) was not exercised, since this Mac always reported it.
