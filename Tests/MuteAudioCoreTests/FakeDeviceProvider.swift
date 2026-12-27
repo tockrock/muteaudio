@@ -39,6 +39,15 @@ enum Fixtures {
         transport: .usb, muted: nil
     )
 
+    /// The headphone jack as its own built-in device, as some Macs list it while headphones are plugged in.
+    static let headphoneJack = AudioDevice(
+        id: 4, uid: "BuiltInHeadphones", name: "Built-in Headphones",
+        transport: .builtin, source: .headphones, muted: false, isDefault: true
+    )
+
     /// Built-in plus wireless earbuds as the default output.
     static var earbudsDefault: [AudioDevice] { [builtin, bluetooth, usb] }
+
+    /// Headphones plugged in: the headphone device is listed before the speaker and is the default.
+    static var headphonesPluggedIn: [AudioDevice] { [headphoneJack, builtin] }
 }

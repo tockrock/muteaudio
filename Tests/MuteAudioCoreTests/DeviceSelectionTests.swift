@@ -7,6 +7,19 @@ import Testing
         #expect(try DeviceSelection.resolve(.builtin, in: Fixtures.earbudsDefault) == Fixtures.builtin)
     }
 
+    @Test func builtinIsTheSpeakerWhateverTheOrder() throws {
+        #expect(try DeviceSelection.resolve(.builtin, in: Fixtures.headphonesPluggedIn) == Fixtures.builtin)
+        #expect(try DeviceSelection.resolve(.builtin, in: Fixtures.headphonesPluggedIn.reversed()) == Fixtures.builtin)
+        #expect(try DeviceSelection.resolve(.defaultOutput, in: Fixtures.headphonesPluggedIn) == Fixtures.headphoneJack)
+    }
+
+    @Test func builtinFallsBackToFirstBuiltinWithoutSpeakerSource() throws {
+        var single = Fixtures.builtin
+        single.source = nil
+        #expect(try DeviceSelection.resolve(.builtin, in: [Fixtures.bluetooth, single]) == single)
+        #expect(try DeviceSelection.resolve(.builtin, in: [Fixtures.headphoneJack]) == Fixtures.headphoneJack)
+    }
+
     @Test func missingDefaultOrBuiltinIsNoMatch() {
         #expect(throws: MuteAudioError.noMatchingDevice("no default output device")) {
             try DeviceSelection.resolve(.defaultOutput, in: [Fixtures.builtin])

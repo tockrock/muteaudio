@@ -3,6 +3,11 @@ import Foundation
 public enum DeviceSelection {
     /// Finds the target device among the output devices.
     ///
+    /// `.builtin` is the built-in speaker: the built-in device whose data source is the speaker.
+    /// Some Macs list the headphone jack as a separate built-in device while headphones are
+    /// plugged in, so list order is not used. If no built-in device reports the speaker source,
+    /// the first built-in device is used.
+    ///
     /// `.device` matches an exact UID first, then a name (case-insensitive). A name shared by
     /// several devices is a usage error; no match is `noMatchingDevice`.
     public static func resolve(_ target: Target, in devices: [AudioDevice]) throws -> AudioDevice {
@@ -14,7 +19,8 @@ public enum DeviceSelection {
             return device
 
         case .builtin:
-            guard let device = devices.first(where: { $0.transport == .builtin }) else {
+            let builtins = devices.filter { $0.transport == .builtin }
+            guard let device = builtins.first(where: { $0.source == .speaker }) ?? builtins.first else {
                 throw MuteAudioError.noMatchingDevice("no built-in output device")
             }
             return device
