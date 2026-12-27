@@ -12,7 +12,7 @@ Read these first:
 
 ## Current state
 
-Steps 1 to 5 below are done, with step 5 run on one Mac (M1, macOS 27.3.1) and recorded in `docs/FINDINGS.md`. AirPlay (open questions 3 and 4), Intel and the minimum macOS version are still untested. Main finding: on that Mac the headphone jack is a separate `builtin` device, so `--builtin` picks the headphone device when headphones are plugged in. The spec change for this is pending the owner's decision; don't start steps 6 and 7 until it's settled. Claims still marked **(to verify)** in the design doc are unverified assumptions.
+Steps 1 to 5 below are done, with step 5 run on one Mac (M1, macOS 27.3.1) and recorded in `docs/FINDINGS.md`. AirPlay (open questions 3 and 4), Intel and the minimum macOS version are still untested. Main finding: on that Mac the headphone jack is a separate `builtin` device. The owner decided (2026-12-27) that `--builtin` targets the speaker by data source and that `--if-speaker`/`--if-headphones`/`--strict` and exit 5 are removed. Both are implemented but not yet re-run on hardware; re-run DESIGN.md section 6 check 3 before steps 6 and 7. Claims still marked **(to verify)** in the design doc are unverified assumptions.
 
 ## Ground rules
 
@@ -39,8 +39,8 @@ swift build -c release
 
 1. `Package.swift`, targets `MuteAudioCore`, `muteaudio`, `MuteAudioCoreTests`, platform macOS 13. `.gitignore` is already present.
 2. Core: device enumeration, output-stream check, transport type, default output, data source, mute get/set with settable checks and the channel fallback.
-3. CLI: argument parsing and validation per the spec (conflicts, implied `--builtin`, exit codes 0 to 5), `--list`, `--status`, `--json`, `--verbose`.
-4. Unit tests with a fake `AudioDeviceProviding`: flag validation, condition evaluation, exit-code mapping, output formatting.
+3. CLI: argument parsing and validation per the spec (conflicts, exit codes 0 to 4), `--list`, `--status`, `--json`, `--verbose`.
+4. Unit tests with a fake `AudioDeviceProviding`: flag validation, device selection, exit-code mapping, output formatting.
 5. Run the manual verification plan in `docs/DESIGN.md` section 6 with the owner (needs their hardware: AirPods, headphones, an AirPlay speaker if available). Write `docs/FINDINGS.md`. Update the spec where reality differs.
 6. CI: GitHub Actions on `macos-latest` running `swift build` and `swift test`.
 7. Release prep: version flag, changelog, universal binary build, tag. Then ask the owner about the Homebrew tap.

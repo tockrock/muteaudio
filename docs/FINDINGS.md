@@ -7,6 +7,7 @@ Results of the manual verification plan in `docs/DESIGN.md` section 6. Device na
 - macOS 27.3.1 (26C91)
 - Mac: MacBookAir10,1 (MacBook Air, M1, Apple Silicon)
 - muteaudio `0.1.0-dev`, release build of branch `implement-v0.1` (commit `a29727c`)
+- After this run, `--builtin` was changed to pick the speaker by data source, and the conditions (`--if-speaker`, `--if-headphones`, `--strict`) were removed (DESIGN.md decision log, 2026-12-27). The results below describe the code at `a29727c`.
 - Devices: built-in speaker, built-in 3.5 mm headphone jack with wired headphones, Bluetooth earbuds (AirPods), a third-party virtual loopback driver. No AirPlay device available.
 - System language Japanese, so built-in device names are localized.
 

@@ -2,7 +2,7 @@
 
 Mute or unmute a macOS audio **output device** from the command line, without switching away from the device you are listening to.
 
-The motivating case: your AirPods are the active output, but you want the MacBook's built-in speaker to stay silent. `muteaudio --builtin` sets mute on the built-in device through CoreAudio. No Bluetooth toggling, no output-switch blip.
+The motivating case: your AirPods are the active output, but you want the MacBook's built-in speaker to stay silent. `muteaudio --builtin` sets mute on the built-in speaker through CoreAudio. No Bluetooth toggling, no output-switch blip.
 
 > **Status:** pre-release. The interface below is the planned v0.1 and may change. See [docs/DESIGN.md](docs/DESIGN.md) for the full spec and open questions.
 
@@ -11,9 +11,8 @@ The motivating case: your AirPods are the active output, but you want the MacBoo
 ```sh
 muteaudio                        # mute the current default output device
 muteaudio --unmute               # unmute it
-muteaudio --builtin              # mute the built-in device, even if AirPods are active
+muteaudio --builtin              # mute the built-in speaker, even if AirPods or headphones are active
 muteaudio --builtin --unmute
-muteaudio --unmute --if-speaker  # unmute only if the internal speaker is the active source
 muteaudio --status --builtin     # show mute state
 muteaudio --list                 # list output devices
 ```
@@ -25,13 +24,11 @@ Defaults: the action is **mute**, the target is the **current default output dev
 | `--mute` / `--unmute` | Action. Mute is the default. Using both is an error. |
 | `--status` | Print the mute state instead of changing it. |
 | `--list` | List output devices with transport type and mute state. |
-| `--builtin` | Target the built-in output device. |
+| `--builtin` | Target the built-in speaker. |
 | `--device <name\|uid>` | Target a specific device (UID preferred). |
-| `--if-speaker` / `--if-headphones` | Act only if the built-in output's active source matches. Implies `--builtin`. |
-| `--strict` | Exit non-zero when a condition is not met. |
 | `--json`, `--verbose` | Output control. |
 
-An unmet `--if-*` condition changes nothing and exits `0`, unless `--strict` is set. Full exit codes are in the design doc.
+Exit codes are in the design doc.
 
 ## Install
 
@@ -57,7 +54,10 @@ fi
 
 - Output devices only. Microphones are out of scope for now.
 - Mute depends on the device driver. Devices without a settable mute exit with an error.
-- Built-in speaker and headphone jack are one device, so mute may affect both.
+- Mute is a device setting and sticks: it survives sleep, reboot and reconnects until you unmute.
+- On some Macs the headphone jack shows up as its own device while headphones are plugged in, with its own mute. `--builtin` always targets the speaker; use `--list` and `--device` for the headphones.
+- macOS shows no muted indicator for Bluetooth devices such as AirPods, so a muted pair just sounds silent.
+- System alert sounds can go to a separate sound effects device (System Settings › Sound), so muting the main output may not silence them.
 
 ## Related tools
 

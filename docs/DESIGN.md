@@ -18,18 +18,16 @@ Non-goals (v0.1)
 ## 2. CLI specification
 
 ```
-muteaudio [action] [target] [conditions] [options]
+muteaudio [action] [target] [options]
 ```
 
 Actions: `--mute` (default), `--unmute`, `--status`, `--list`. Any two actions together is a usage error.
 
-Targets: none (default output device), `--builtin`, `--device <name|uid>`. `--builtin` with `--device` is a usage error. `--list` takes no target.
+Targets: none (default output device), `--builtin` (the built-in speaker, see section 3), `--device <name|uid>`. `--builtin` with `--device` is a usage error. `--list` takes no target.
 
 `--device` matches an exact UID first, then a name (case-insensitive). A name shared by several devices is a usage error (exit 2) that lists their UIDs. No match is exit 3. No built-in output device (or no default output) is also exit 3.
 
-Conditions (imply `--builtin`): `--if-speaker`, `--if-headphones`. Both together is a usage error. Conditions apply only to `--mute`/`--unmute`, so with `--status`, `--list` or `--device` they are a usage error. A device with no readable data source never meets a condition.
-
-Options: `--strict`, `--json`, `--verbose`, `--version`, `--help`. Use plain `--` flags. `--strict` without a condition is allowed and has no effect.
+Options: `--json`, `--verbose`, `--version`, `--help`. Use plain `--` flags.
 
 Parse errors from swift-argument-parser (unknown flag, missing value) also exit 2, not the library's default 64.
 
@@ -37,14 +35,13 @@ Parse errors from swift-argument-parser (unknown flag, missing value) also exit 
 
 | Code | Meaning |
 |---|---|
-| 0 | Success, or a condition was not met and `--strict` is off |
+| 0 | Success |
 | 1 | Unexpected error |
 | 2 | Usage error |
 | 3 | No matching device |
 | 4 | Device does not support mute |
-| 5 | Condition not met and `--strict` is on |
 
-Rationale for 0 on an unmet condition: Shortcuts shows any non-zero exit as an error, and "nothing to do" is not a failure.
+Code 5 was used by the removed `--strict` and is left unused.
 
 ### Output
 
@@ -60,7 +57,7 @@ muted:     true
 
 `--status --json` prints one object with the same fields (`device`, `uid`, `transport`, `source`, `muted`). An unknown `source` or `muted` is `-` / `unknown` in text and `null` in JSON. `--list` prints one line per output device and marks the default with `*`. `--list --json` prints an array of the status objects, each with `isDefault` added. Exact example values above are illustrative.
 
-`--mute`/`--unmute` print nothing on success. With `--json` they print `{"action", "performed", "device"}`, where `performed` is false when a condition was not met and `device` is the status object read after the change. `--verbose` messages go to stderr.
+`--mute`/`--unmute` print nothing on success. With `--json` they print `{"action", "device"}`, where `device` is the status object read after the change. `--verbose` messages go to stderr.
 
 ## 3. How it works (CoreAudio)
 
@@ -68,10 +65,11 @@ The tool never changes the default output device.
 
 1. Enumerate devices: `kAudioHardwarePropertyDevices` on `kAudioObjectSystemObject`.
 2. Keep output devices: output-scope `kAudioDevicePropertyStreams` count above 0.
-3. Built-in device: `kAudioDevicePropertyTransportType == kAudioDeviceTransportTypeBuiltIn` plus output streams (the built-in mic has the same transport type but no output streams). Never match by name: names vary between Macs and change when headphones are plugged in.
-4. Active source (speaker vs headphones): `kAudioDevicePropertyDataSource`, output scope. `'ispk'` internal speaker, `'hdpn'` headphones. `kAudioDevicePropertyDataSources` lists the options and `kAudioDevicePropertyDataSourceNameForIDCFString` gives readable names.
-5. Set mute: `kAudioDevicePropertyMute`, output scope, main element (0). Check `AudioObjectIsPropertySettable` first. If the main element is not settable, set every output channel (1 to n, count from `kAudioDevicePropertyStreamConfiguration`), but only if all of them are settable. A partial mute counts as unsupported: exit 4, nothing changed. Reading mute uses the same order: main element, else muted only if every channel with a mute is muted.
-6. Default output device: `kAudioHardwarePropertyDefaultOutputDevice`.
+3. Built-in devices: `kAudioDevicePropertyTransportType == kAudioDeviceTransportTypeBuiltIn` plus output streams (the built-in mic has the same transport type but no output streams). Never match by name or list order: names vary between Macs and are localized.
+4. Data source: `kAudioDevicePropertyDataSource`, output scope. `'ispk'` internal speaker, `'hdpn'` headphones. Shown as `source`.
+5. `--builtin` picks the built-in device whose data source is `'ispk'`. On the tested M1 MacBook Air the headphone jack is a separate built-in device (source `'hdpn'`) while headphones are plugged in, listed before the speaker, and each keeps its own mute (`docs/FINDINGS.md`). If no built-in device reports `'ispk'`, the first built-in device is used, for Macs where speaker and jack might be one device with switching sources (to verify: not seen yet).
+6. Set mute: `kAudioDevicePropertyMute`, output scope, main element (0). Check `AudioObjectIsPropertySettable` first. If the main element is not settable, set every output channel (1 to n, count from `kAudioDevicePropertyStreamConfiguration`), but only if all of them are settable. A partial mute counts as unsupported: exit 4, nothing changed. Reading mute uses the same order: main element, else muted only if every channel with a mute is muted. The channel fallback is untested: on the tested Mac every device seen had a settable main element and no settable channels.
+7. Default output device: `kAudioHardwarePropertyDefaultOutputDevice`.
 
 Transport type labels for `--list` / `--status`: builtin, bluetooth (classic and LE), usb, hdmi, displayport, thunderbolt, airplay, virtual, aggregate, other.
 
@@ -81,7 +79,7 @@ Transport type labels for `--list` / `--status`: builtin, bluetooth (classic and
 - Version string: `MuteAudioVersion.current` in `MuteAudioCore`.
 - Target `MuteAudioCore` (library): CoreAudio wrappers behind a protocol (`AudioDeviceProviding`) so logic can be tested with a fake.
 - Target `muteaudio` (executable): argument parsing with swift-argument-parser, calls into the core.
-- Target `MuteAudioCoreTests`: logic tests (flag validation, condition evaluation, exit-code mapping) with a fake device layer. Real-hardware checks are manual (section 6).
+- Target `MuteAudioCoreTests`: logic tests (flag validation, device selection, exit-code mapping, output formatting) with a fake device layer. Real-hardware checks are manual (section 6).
 - No third-party dependency other than swift-argument-parser.
 
 ## 5. Open questions (to verify)
@@ -90,7 +88,7 @@ Findings so far are from one Mac (MacBookAir10,1, M1, macOS 27.3.1); details in 
 
 | # | Question | Why it matters | Finding |
 |---|---|---|---|
-| 1 | Does the built-in output keep a separate mute state per data source (speaker vs headphones)? | Decides whether `--if-speaker` can mute the speaker while headphones are plugged in, or can only act when speaker is active. | **Answered (M1, macOS 27.3.1):** yes, but not as data sources. The headphone jack is a separate `builtin` device (`BuiltInHeadphoneOutputDevice`) that exists only while headphones are plugged in. Speaker and headphones each keep their own mute. `--builtin` currently picks the headphone device when it is present (spec change pending). Intel not checked. |
+| 1 | Does the built-in output keep a separate mute state per data source (speaker vs headphones)? | Decides how `--builtin` finds the speaker while headphones are plugged in. | **Answered (M1, macOS 27.3.1):** yes, but not as data sources. The headphone jack is a separate `builtin` device (`BuiltInHeadphoneOutputDevice`) that exists only while headphones are plugged in. Speaker and headphones each keep their own mute. `--builtin` now picks the speaker by data source and the conditions were removed (decision log, 2026-12-27); not yet re-run on hardware. Intel not checked. |
 | 2 | Is main-element mute settable on the built-in output on Apple Silicon and Intel? Or only per channel? | Determines the fallback path. | **Answered for Apple Silicon (M1):** main element settable, channels not settable, on both the speaker and the headphone device. Intel not checked. |
 | 3 | Do AirPlay devices appear in the CoreAudio device list while idle? | Affects `--list` and `--device` for AirPlay. | Open: no AirPlay device was available. |
 | 4 | Do AirPlay devices, HomePods, HDMI and USB devices expose a settable mute? | Determines how often exit code 4 occurs. | Partly answered: Bluetooth (AirPods) exposes a settable main-element mute, and the built-in headphone device does too. AirPlay, HomePod, HDMI and USB not tested. |
@@ -104,10 +102,9 @@ Run each with `--verbose` once implemented, and record the outcome in `docs/FIND
 
 1. Built-in speaker only: mute, unmute, status. Confirm audible effect.
 2. AirPods active: `--builtin` mute. Confirm AirPods keep playing, then disconnect AirPods and confirm the speaker is silent.
-3. Plug headphones into the jack: run `--status --builtin` (source should be headphones). Test whether mute set while on speaker persists after plugging in headphones (question 1).
+3. Plug headphones into the jack: run `--list` and `--status --builtin`. `--builtin` must report and mute the speaker, not the headphones, including when the speaker is selected as output in System Settings.
 4. Connect an AirPlay speaker: run `--list` and a mute attempt (questions 3, 4).
-5. Run `--if-speaker` and `--if-headphones` with each source active, with and without `--strict`.
-6. Run from a Shortcut (Run Shell Script) with the full binary path.
+5. Run from a Shortcut (Run Shell Script) with the full binary path.
 
 ## 7. Possible later work
 
@@ -116,6 +113,8 @@ Run each with `--verbose` once implemented, and record the outcome in `docs/FIND
 - Volume-0 fallback for devices with no mute, which needs remembered state (state file location, restore on `--unmute`).
 - `--watch` mode using `AudioObjectAddPropertyListener` (act when devices connect or disconnect).
 - Shell completions, man page.
+- Conditions (`--if-speaker`/`--if-headphones`/`--strict`), removed from v0.1. If they come back, define them against the default output device, not the data source.
+- The sound effects (alert) output device, `kAudioHardwarePropertyDefaultSystemOutputDevice`: muting the main output does not silence alerts routed elsewhere.
 
 ## 8. Decision log
 
@@ -125,12 +124,13 @@ Run each with `--verbose` once implemented, and record the outcome in `docs/FIND
 | Default action | mute | Matches the name. |
 | Default target | current default output | Least surprise. |
 | Built-in detection | transport type plus output streams | Names are unstable. |
-| Unmet condition | exit 0, `--strict` for non-zero | Shortcuts shows non-zero as an error. |
+| `--builtin` target | the built-in device with data source `'ispk'`, else the first built-in device | The headphone jack can be a separate built-in device listed first (`docs/FINDINGS.md`). Decided by the owner 2026-12-27. |
+| Conditions | removed for v0.1, with `--strict` and exit 5 | Speaker and headphones turned out to be separate devices with their own mute, so the conditions lost their purpose. Decided by the owner 2026-12-27. Replaces "unmet condition exits 0, `--strict` for non-zero". |
 | Mute implementation | CoreAudio directly, not `osascript` | `osascript` mutes only the default output device. |
 | Scope | output only for v0.1 | Keep the first release simple. |
 | Distribution | own Homebrew tap first | homebrew-core generally expects notability. |
 | Swift tools version | 6.4 | Latest Swift release as of 2026-12-21 (6.4.4). Swift 6 concurrency checking. |
-| Conflicting flags | usage error (exit 2) | Status/list with mute/unmute, list with a target, conditions with status/list/`--device`. Default chosen 2026-12-21, owner to confirm. |
+| Conflicting flags | usage error (exit 2) | Two actions, `--builtin` with `--device`, list with a target. Default chosen 2026-12-21, owner to confirm. |
 | Ambiguous `--device` name | usage error (exit 2), lists UIDs | The user must say which one. Default chosen 2026-12-21, owner to confirm. |
 | Partial channel mute | exit 4, nothing changed | Half-muted output is surprising. Default chosen 2026-12-21, owner to confirm. |
 | No built-in output | exit 3 | Same as any missing target. |
